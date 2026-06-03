@@ -1,5 +1,7 @@
 import Mathlib
 
+set_option linter.unusedSectionVars false
+
 
 namespace DGAlgorithms
 
@@ -22,8 +24,7 @@ noncomputable def isIndepVertexSet (G : SimpleGraph V) (I : Finset V) :=
 noncomputable def isIndepVertexSet_edgeDef (G : SimpleGraph V) (I : Finset V) :=
   ∀ v w : V, G.Adj v w → ¬v ∈ I ∨  ¬ w ∈ I
 
-omit [Fintype V] in
-lemma test_equiv_lemma_ind : ∀ G : SimpleGraph V, ∀ I,
+lemma test_equiv_lemma_ind [Fintype V] [DecidableEq V] : ∀ G : SimpleGraph V, ∀ I,
   isIndepVertexSet G I ↔ isIndepVertexSet_edgeDef G I := by
   intro G I
   constructor <;> simp_all [isIndepVertexSet, isIndepVertexSet_edgeDef]
@@ -87,8 +88,7 @@ noncomputable def isMinimumVC (G : SimpleGraph V) (C : Finset V) :=
 noncomputable def isMinimumDomSet (G : SimpleGraph V) (C : Finset V) :=
   isMinimumSet (isDominatingSet G) C
 
-omit [Fintype V] in
-lemma isMaximalImpliesNoIns (Pred : Finset V → Prop) (X : Finset V) :
+lemma isMaximalImpliesNoIns [Fintype V] [DecidableEq V] (Pred : Finset V → Prop) (X : Finset V) :
   isMaximalSet Pred X → isMaximalSet_noInsert Pred X := by
   simp [isMaximalSet, isMaximalSet_noInsert]
   intro predicate h_isMaximal
@@ -101,8 +101,7 @@ lemma isMaximalImpliesNoIns (Pred : Finset V → Prop) (X : Finset V) :
     specialize h_isMaximal hsub
     exact h_isMaximal
 
-omit [Fintype V] [DecidableEq V] in
-lemma maximum_implies_maximal (Pred : Finset V → Prop) (X : Finset V) :
+lemma maximum_implies_maximal [Fintype V] [DecidableEq V] (Pred : Finset V → Prop) (X : Finset V) :
   isMaximumSet Pred X → isMaximalSet Pred X := by
   intro h_maximum
   simp_all [isMaximumSet, isMaximalSet]
@@ -114,8 +113,7 @@ lemma maximum_implies_maximal (Pred : Finset V → Prop) (X : Finset V) :
       specialize hmax Y this
       exact hmax Y_neq
 
-omit [Fintype V] [DecidableEq V] in
-lemma minimum_implies_minimal (Pred : Finset V → Prop) (X : Finset V) :
+lemma minimum_implies_minimal [Fintype V] [DecidableEq V] (Pred : Finset V → Prop) (X : Finset V) :
   isMinimumSet Pred X → isMinimalSet Pred X := by
   intro h_minimum
   simp_all [isMinimalSet, isMinimumSet]
@@ -170,9 +168,26 @@ lemma Finset_compl_ssub [Fintype α] [DecidableEq α] (Y C : Finset α)
 
 lemma Finset_compl_compl_sub [Fintype α] [DecidableEq α] (Y C : Finset α) : Y ⊂ C → Cᶜ ⊂ Yᶜ := by
   intro h
-  nth_rw 1 [←compl_compl Y] at h
-  apply Finset_compl_ssub
-  exact h
+  cases h with
+  | intro hsub hne =>
+    constructor
+    · intro x hx
+      have hxC : x ∉ C := by
+        simpa [Finset.mem_compl] using hx
+      by_contra hxy
+      have hxy' : x ∈ Y := by
+        simpa [Finset.mem_compl] using hxy
+      exact hxC (hsub hxy')
+    · intro hsubset
+      have hCsubsetY : C ⊆ Y := by
+        intro x hxC
+        by_contra hxY
+        have hxYc : x ∈ Yᶜ := by
+          simpa [Finset.mem_compl] using hxY
+        have hxCc : x ∉ C := by
+          simpa [Finset.mem_compl] using (hsubset hxYc)
+        exact hxCc hxC
+      exact hne hCsubsetY
 
 lemma Finset_compl_card [Fintype α] [DecidableEq α] (Y C : Finset α)
   : Cᶜ.card < Y.card → Yᶜ.card < C.card := by
